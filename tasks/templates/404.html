@@ -1,0 +1,4 @@
+{% extends "tasks/base.html" %}
+{% block title %}Page not found · Task Manager{% endblock %}
+{% block content %}<h1>Page not found</h1><p>It may have been deleted, or you may not have access to it.</p><br><a class="button" href="{% url 'dashboard' %}">Back to dashboard</a>{% endblock %}
+{% block auth_content %}<h1>Page not found</h1><p>It may have been deleted, or you may not have access to it.</p><br><a class="button" href="{% url 'login' %}">Log in</a>{% endblock %}

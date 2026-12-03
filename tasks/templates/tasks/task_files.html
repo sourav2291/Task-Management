@@ -1,0 +1,35 @@
+{% extends "tasks/base.html" %}
+{% block title %}Files · {{ task.title }} · Task Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p><a href="{{ back_url }}">← Back</a></p><h1>Files for {{ task.title }}</h1></div>
+</div>
+{% if form %}
+<form class="card form-page" method="post" enctype="multipart/form-data">
+  <h2>Upload a PDF or Excel file</h2>
+  {% include "tasks/_fields.html" %}
+  <div class="actions"><button>Upload</button></div>
+</form>
+{% endif %}
+<section class="section">
+  <h2>Uploaded files</h2>
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>File</th><th>Size</th><th>Uploaded by</th><th>Uploaded on</th><th><span class="sr-only">Delete</span></th></tr></thead>
+    <tbody>
+    {% for item, can_delete in rows %}
+      <tr>
+        <td><a class="description" href="{% url 'task_file_download' item.pk %}">{{ item.name }}</a></td>
+        <td class="nowrap">{{ item.size|filesizeformat }}</td>
+        <td>{% if item.uploaded_by %}{{ item.uploaded_by.get_full_name|default:item.uploaded_by.username }}{% else %}<span class="muted">Deleted account</span>{% endif %}</td>
+        <td class="nowrap">{{ item.uploaded_at|date:"j M Y, H:i" }}</td>
+        <td>{% if can_delete %}<form method="post" action="{% url 'task_file_delete' item.pk %}" onsubmit="return confirm('Delete this file?')">{% csrf_token %}<button class="small secondary" aria-label="Delete {{ item.name }}">Delete</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="empty">No files uploaded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

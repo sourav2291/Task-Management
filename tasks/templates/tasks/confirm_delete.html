@@ -1,0 +1,10 @@
+{% extends "tasks/base.html" %}
+{% block title %}Delete {{ name }} · Task Manager{% endblock %}
+{% block content %}
+<form class="card form-page" method="post">
+  {% csrf_token %}
+  <h1>Delete “{{ name }}”?</h1>
+  <p>{{ warning }} This cannot be undone.</p><br>
+  <div class="actions"><button class="danger">Delete</button> <a class="button secondary" href="{{ cancel_url }}">Cancel</a></div>
+</form>
+{% endblock %}

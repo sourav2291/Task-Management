@@ -1,0 +1,5 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{# Light theme only, to match the rest of the app. #}
+{% block dark-mode-vars %}{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'tasks/admin.css' %}">{% endblock %}

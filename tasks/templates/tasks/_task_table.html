@@ -1,0 +1,16 @@
+<div class="table-wrap"><table id="tasks">
+  <thead><tr><th>Task</th><th>Employee</th><th>Priority</th><th>Due date</th><th>Open / closed</th><th>Progress</th><th>Files</th></tr></thead>
+  <tbody>
+  {% for task in tasks %}
+    <tr>
+      <td><strong>{{ task.title }}</strong>{% if task.description %}<div class="description muted">{{ task.description|linebreaksbr }}</div>{% endif %}{% if overview or shows_everyone %}<div><a class="muted" href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a></div>{% endif %}</td>
+      <td>{% if task.assignee %}{{ task.assignee.get_full_name|default:task.assignee.username }}{% else %}<span class="muted">Unassigned</span>{% endif %}</td>
+      <td><span class="badge p{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+      <td>{% if task.is_closed %}<span class="muted">{% if task.completed_on %}Finished {{ task.completed_on|date:"j M Y" }}{% else %}Finished{% endif %}</span>{% else %}{% include "tasks/_due.html" %}{% endif %}</td>
+      <td>{% include "tasks/_state.html" %}</td>
+      <td>{% if status_forms %}{% if can_assign_all or task.assignee_id == user.id %}{% include "tasks/_status_form.html" with from_page="tasks" %}{% else %}{{ task.get_status_display }}{% endif %}{% if can_assign_all %}<div class="task-links"><a href="{% url 'task_edit' task.pk %}">Edit</a><a href="{% url 'task_delete' task.pk %}">Delete</a></div>{% endif %}{% else %}{{ task.get_status_display }}{% endif %}</td>
+      <td>{% include "tasks/_files_link.html" %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>

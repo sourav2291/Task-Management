@@ -1,0 +1,8 @@
+<form class="status-form" method="post" action="{% url 'task_status' task.pk %}">
+  {% csrf_token %}
+  {% if from_page %}<input type="hidden" name="from" value="{{ from_page }}">{% endif %}
+  <select name="status" aria-label="Status of {{ task.title }}">
+    {% for value, label in statuses %}<option value="{{ value }}"{% if value == task.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="small">Save</button>
+</form>

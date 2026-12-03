@@ -1,0 +1,47 @@
+<section aria-label="Company overview">
+  <h2 class="block-title">Company overview</h2>
+  <div class="tiles">
+    <a class="card tile" href="{% url 'employee_list' %}"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg><span class="muted">Active employees</span><strong>{{ overview.employees }}</strong></a>
+    <a class="card tile" href="{% url 'task_list' %}"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span class="muted">Open tasks</span><strong>{{ overview.open_tasks }}</strong><span class="muted">{{ overview.unassigned }} unassigned</span></a>
+    <div class="card tile{% if overview.overdue %} alert{% endif %}"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span class="muted">Overdue tasks</span><strong>{{ overview.overdue }}</strong></div>
+    <a class="card tile" href="{% url 'ticket_list' %}"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span class="muted">Unresolved tickets</span><strong>{{ overview.tickets }}</strong></a>
+  </div>
+  <div class="list-head">
+    <h2>All employees' open tasks</h2>
+    <a href="{% url 'task_list' %}?state=all">View all open and closed tasks</a>
+  </div>
+  {% if overview.open_list %}
+  {% include "tasks/_task_table.html" with tasks=overview.open_list %}
+  {% else %}
+  <p class="card muted">No open tasks. Use Assign task to give an employee work.</p>
+  {% endif %}
+  <div class="panels">
+    <div class="card">
+      <h3>Tasks by status</h3>
+      {% for label, count in overview.statuses %}
+      <div class="meter-line"><span>{{ label }}</span><span>{{ count }}</span></div>
+      <progress max="{{ overview.total_tasks|default:1 }}" value="{{ count }}" aria-label="{{ label }}"></progress>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <h3>Most open tasks</h3>
+      {% for person in overview.busiest %}
+      <div class="meter-line"><span>{{ person.get_full_name|default:person.username }}</span><span>{{ person.open_tasks }}{% if person.overdue_tasks %} <span class="danger-text">({{ person.overdue_tasks }} overdue)</span>{% endif %}</span></div>
+      <progress max="{{ overview.busiest.0.open_tasks }}" value="{{ person.open_tasks }}" aria-label="Open tasks"></progress>
+      {% empty %}
+      <p class="muted">No tasks are assigned yet.</p>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <h3>Waiting for approval</h3>
+      {% for employee in overview.pending|slice:":6" %}
+      <div class="approval">
+        <div><strong>{{ employee.user.get_full_name|default:employee.user.username }}</strong><div class="muted">{{ employee.department }}</div></div>
+        <form method="post" action="{% url 'employee_set_active' employee.pk %}">{% csrf_token %}<input type="hidden" name="active" value="1"><button class="small">Approve</button></form>
+      </div>
+      {% empty %}
+      <p class="muted">No registrations are waiting.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>

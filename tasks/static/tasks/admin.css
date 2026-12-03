@@ -1,0 +1,68 @@
+/* Brand theme for the Django admin. Colours match style.css. */
+html[data-theme="light"], :root {
+  --primary: #1f5fbf; --secondary: #14233b; --accent: #fff;
+  --body-fg: #18212f; --body-quiet-color: #566173; --body-loud-color: #18212f;
+  --header-color: #c6d1e2; --header-bg: #14233b; --header-link-color: #fff;
+  --breadcrumbs-bg: #fff; --breadcrumbs-fg: #566173; --breadcrumbs-link-fg: #1f5fbf;
+  --link-fg: #1f5fbf; --link-hover-color: #174a96; --link-selected-fg: #174a96;
+  --hairline-color: #e6eaf0; --border-color: #dce1e8; --darkened-bg: #f5f7f9;
+  --selected-bg: #e6eefa; --selected-row: #e6eefa;
+  --button-bg: #1f5fbf; --button-hover-bg: #174a96;
+  --default-button-bg: #1f5fbf; --default-button-hover-bg: #174a96;
+  --object-tools-bg: #1f5fbf; --object-tools-hover-bg: #174a96;
+  --font-family-primary: "Segoe UI", system-ui, sans-serif;
+}
+.theme-toggle { display: none; }
+#header { padding: 14px 40px; }
+#branding h1, #site-name { font-size: 1.25rem; font-weight: 700; }
+div.breadcrumbs { border-bottom: 1px solid var(--border-color); }
+#content h1 { font-weight: 650; }
+.module { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+.module h2, .module caption, .inline-group h2 { background: #eef2f7; color: #18212f; padding: 10px 12px; font-size: .85rem; font-weight: 650; text-transform: none; letter-spacing: 0; }
+.module caption a.section:link, .module caption a.section:visited { color: #18212f; }
+.change-list .module { overflow: visible; }
+.button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 6px; }
+a.button { display: inline-block; padding: 9px 14px; font-weight: 600; }
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number], textarea, select, .vTextField { border-radius: 6px; }
+
+/* Admin home page */
+.dashboard #content { width: auto; max-width: 1400px; margin: 0; padding: 28px 32px; }
+.dashboard .main > .content, .dashboard .main { background: #f5f7f9; }
+.tm-home {
+  --bg: #f5f7f9; --surface: #fff; --sunken: #eceff3; --text: #18212f; --muted: #566173;
+  --border: #dce1e8; --control: #8c97a8; --accent: #1f5fbf; --accent-dark: #174a96; --accent-soft: #e6eefa;
+  --danger: #b42318; --danger-soft: #fdecea; --warn: #7a4b00; --warn-soft: #fdf1d8;
+  --good: #17653a; --good-soft: #e2f3e8;
+  --side: #14233b; --side-text: #c6d1e2; --radius: 8px; --shadow: 0 1px 2px rgb(24 33 47 / .06);
+  font-size: .94rem; line-height: 1.5; color: var(--text);
+}
+.tm-home h1 { margin: 0; font-size: 1.5rem; color: var(--text); }
+.tm-home h2 { font-size: 1.05rem; font-weight: 650; color: var(--text); }
+.tm-home h3 { margin: 0; font-size: .95rem; font-weight: 600; color: var(--text); }
+.tm-home p { margin: .25rem 0; }
+.tm-home a.card:link, .tm-home a.card:visited { color: var(--text); }
+.tm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; }
+.tm-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tm-home a.tm-secondary:link, .tm-home a.tm-secondary:visited { background: #fff; color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+.tm-home a.tm-secondary:hover { background: #eef2f7; }
+.tm-home .approval button { padding: .3rem .7rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.tm-home .approval button:hover { background: var(--accent-dark); }
+.tm-recent { margin-top: 1rem; overflow-x: auto; }
+.tm-recent table { width: 100%; margin-top: .75rem; }
+.tm-recent th, .tm-recent td { padding: 10px 8px; }
+.tm-recent thead th { background: none; }
+/* The sidebar lists every section; it is hidden on phones, so show the list there. */
+.tm-apps { display: none; margin-top: 1rem; }
+.tm-apps.tm-always { display: block; }
+@media (max-width: 767px) { .tm-apps { display: block; } .dashboard #content { padding: 20px 16px; } }
+
+/* Admin sidebar */
+#nav-sidebar { background: #fff; padding-top: 16px; }
+#nav-sidebar .module { border: 0; border-radius: 0; margin-bottom: 14px; }
+#nav-sidebar .module caption { background: none; padding: 6px 10px; }
+#nav-sidebar .module caption a.section:link, #nav-sidebar .module caption a.section:visited { color: #566173; }
+#nav-sidebar .module th, #nav-sidebar .module td { border-bottom: 0; background: none; }
+#nav-sidebar .current-model { background: #e6eefa; }
+#nav-sidebar .current-app .section:link, #nav-sidebar .current-app .section:visited { color: #174a96; }
+.tm-home .table-wrap table { width: 100%; }
+.tm-home .table-wrap th, .tm-home .table-wrap td { padding: 10px 14px; vertical-align: middle; }

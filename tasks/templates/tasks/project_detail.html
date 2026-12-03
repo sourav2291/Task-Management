@@ -1,0 +1,54 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ project.name }} · Task Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p><a href="{% url 'dashboard' %}">← Dashboard</a></p><h1>{{ project.name }}</h1></div>
+  {% if can_edit %}
+  <div class="actions">
+    <a class="button secondary" href="{% url 'project_delete' project.pk %}">Delete</a>
+    <a class="button secondary" href="{% url 'project_edit' project.pk %}">Edit project</a>
+    <a class="button" href="{% url 'task_create' project.pk %}">New task</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  {% if project.description %}<div class="description">{{ project.description|linebreaks }}</div><br>{% endif %}
+  <dl class="facts">
+    <div><dt>Owner</dt><dd>{{ project.owner.get_full_name|default:project.owner.username }}</dd></div>
+    <div><dt>Members</dt><dd>{% for member in project.members.all %}{{ member.get_full_name|default:member.username }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</dd></div>
+    {% if project.start_date %}<div><dt>Start date</dt><dd>{{ project.start_date|date:"j M Y" }}</dd></div>{% endif %}
+    {% if project.due_date %}<div><dt>Due date</dt><dd>{{ project.due_date|date:"j M Y" }}</dd></div>{% endif %}
+  </dl>
+  <div class="meter-line muted"><span>{{ project.done_tasks }} of {{ project.total_tasks }} tasks done</span><span>{{ project.progress }}%</span></div>
+  <progress max="100" value="{{ project.progress }}" aria-label="Project progress"></progress>
+</div>
+
+<div class="board section">
+  {% for value, label, tasks in columns %}
+  <section class="column" data-status="{{ value }}">
+    <h2>{{ label }} <span class="muted">{{ tasks|length }}</span></h2>
+    {% for task in tasks %}
+    {% if can_edit or task.assignee_id == user.id %}<article class="card task" draggable="true">{% else %}<article class="card task">{% endif %}
+      <h3>{{ task.title }}</h3>
+      {% if task.description %}<div class="description">{{ task.description|truncatewords:40|linebreaks }}</div>{% endif %}
+      <div class="task-meta">
+        {% include "tasks/_state.html" %}
+        <span class="badge p{{ task.priority }}">{{ task.get_priority_display }}</span>
+        {% include "tasks/_due.html" %}
+      </div>
+      <div class="task-meta muted">{% if task.assignee %}{{ task.assignee.get_full_name|default:task.assignee.username }}{% else %}Unassigned{% endif %} {% include "tasks/_files_link.html" %}</div>
+      {% if can_edit or task.assignee_id == user.id %}
+      <div class="task-foot">
+        {% include "tasks/_status_form.html" %}
+        {% if can_edit %}<div class="task-links"><a href="{% url 'task_edit' task.pk %}">Edit</a><a href="{% url 'task_delete' task.pk %}">Delete</a></div>{% endif %}
+      </div>
+      {% endif %}
+    </article>
+    {% empty %}
+    <p class="muted">No tasks</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

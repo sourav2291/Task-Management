@@ -1,0 +1,37 @@
+{% extends "tasks/base.html" %}
+{% block title %}Employees · Task Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Employees</h1><p class="muted">Registrations waiting for approval are listed first.{% if user.is_superuser %} Use Edit to let someone create projects and assign tasks.{% endif %}</p></div>
+  <a class="button" href="{% url 'employee_create' %}">Register employee</a>
+</div>
+<div class="table-tools"><input type="search" data-filter="employees" placeholder="Filter employees" aria-label="Filter employees"></div>
+<div class="table-wrap"><table id="employees">
+  <thead><tr><th>Employee</th><th>Code</th><th>Department</th><th>Role</th><th>Can assign tasks</th><th>ERP ID</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for employee in employees %}
+    <tr>
+      <td><div class="person"><span class="avatar" aria-hidden="true">{{ employee.user.username|slice:":1" }}</span><div><strong>{{ employee.user.get_full_name|default:employee.user.username }}</strong><div class="muted">{{ employee.user.email }}</div></div></div></td>
+      <td>{{ employee.code }}</td>
+      <td>{{ employee.department|default:"–" }}<div class="muted">{{ employee.job_title }}</div></td>
+      <td>{% if employee.user.is_superuser %}Administrator{% else %}{{ employee.get_role_display }}{% endif %}</td>
+      <td>{% if employee.user.is_superuser or employee.can_assign_tasks %}<span class="badge active">Yes</span>{% else %}<span class="badge">No</span>{% endif %}</td>
+      <td>{{ employee.external_id|default:"–" }}</td>
+      <td><span class="badge {% if employee.user.is_active %}active{% elif not employee.approved_at %}pending{% endif %}">{{ employee.status }}</span></td>
+      <td>
+        {% if employee.manageable %}
+        <div class="actions">
+          <a class="button secondary small" href="{% url 'employee_edit' employee.pk %}">Edit</a>
+          <form method="post" action="{% url 'employee_set_active' employee.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="active" value="{% if employee.user.is_active %}0{% else %}1{% endif %}">
+            <button class="small{% if employee.approved_at %} secondary{% endif %}">{% if employee.user.is_active %}Deactivate{% elif employee.approved_at %}Reactivate{% else %}Approve{% endif %}</button>
+          </form>
+        </div>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

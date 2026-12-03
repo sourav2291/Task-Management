@@ -1,0 +1,1 @@
+{% with count=task.files.all|length %}<a class="nowrap" href="{% url 'task_files' task.pk %}" aria-label="Files of {{ task.title }}">{% if count %}Files ({{ count }}){% elif user.is_superuser or task.assignee_id == user.id %}Upload file{% else %}No files{% endif %}</a>{% endwith %}

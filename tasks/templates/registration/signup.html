@@ -1,0 +1,11 @@
+{% extends "tasks/base.html" %}
+{% block title %}Register · Task Manager{% endblock %}
+{% block auth_class %}wide{% endblock %}
+{% block auth_content %}
+<form class="card" method="post">
+  <h1>Employee registration</h1>
+  <p class="muted">A manager approves new accounts before the first login.</p>
+  {% include "tasks/_fields.html" %}
+  <div class="actions"><button>Register</button> <span class="muted">Already registered? <a href="{% url 'login' %}">Log in</a></span></div>
+</form>
+{% endblock %}

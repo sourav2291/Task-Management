@@ -1,0 +1,17 @@
+<dialog class="reminder" aria-labelledby="reminder-title">
+  <h2 id="reminder-title">{% if reminder.count %}You have {{ reminder.count }} open task{{ reminder.count|pluralize }}{% else %}Reminder{% endif %}</h2>
+  <ul>
+    {% for task in reminder.tasks|slice:":8" %}
+    <li><strong>{{ task.title }}</strong> {% include "tasks/_due.html" %}</li>
+    {% endfor %}
+    {% for project in reminder.projects|slice:":5" %}
+    <li><strong>{{ project.name }} <span class="badge">Project</span></strong> <span class="muted">{{ project.due_note }} ({{ project.due_date|date:"j M Y" }})</span></li>
+    {% endfor %}
+    {% if reminder.alerts %}<li><strong>Unresolved alerts</strong> <a href="{% url 'ticket_list' %}">View {{ reminder.alerts }}</a></li>{% endif %}
+    {% if reminder.undated %}<li><strong>Open tasks without a due date</strong> <a href="{% url 'task_list' %}">Add dates to {{ reminder.undated }}</a></li>{% endif %}
+  </ul>
+  <form method="dialog" class="actions">
+    <a class="button" href="{% url 'task_list' %}">View tasks</a>
+    <button class="secondary">Close</button>
+  </form>
+</dialog>

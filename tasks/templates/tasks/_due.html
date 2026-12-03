@@ -1,0 +1,1 @@
+<span class="nowrap {% if task.is_overdue %}danger-text{% else %}muted{% endif %}">{{ task.due_note }}{% if task.due_date %} ({{ task.due_date|date:"j M Y" }}){% endif %}</span>

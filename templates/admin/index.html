@@ -1,0 +1,53 @@
+{% extends "admin/index.html" %}
+{% load static overview log %}
+{% block extrastyle %}<link rel="stylesheet" href="{% static 'tasks/overview.css' %}">{{ block.super }}{% endblock %}
+{% block coltype %}colM{% endblock %}
+{% block nav-sidebar %}{% include "admin/nav_sidebar.html" %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+{% include "tasks/_icons.html" %}
+<div class="tm-home">
+  <div class="tm-head">
+    <div><h1>Dashboard</h1><p class="muted">{% now "l, j F Y" %}</p></div>
+    {% if user.is_superuser %}
+    <div class="tm-actions">
+      <a class="button tm-secondary" href="{% url 'analytics' %}">View analytics</a>
+      <a class="button tm-secondary" href="{% url 'employee_create' %}">Register employee</a>
+      <a class="button" href="{% url 'task_assign' %}">Assign task</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if user.is_superuser %}
+  {% organisation_overview as overview %}
+  {% include "tasks/_overview.html" %}
+  {% endif %}
+
+  <div class="tm-apps{% if not user.is_superuser %} tm-always{% endif %}">
+    {% include "admin/app_list.html" with show_changelinks=True %}
+  </div>
+
+  {% get_admin_log 8 as admin_log for_user user %}
+  <div class="card tm-recent">
+    <h3>My recent actions</h3>
+    {% if admin_log %}
+    <table>
+      <thead><tr><th>Item</th><th>Type</th><th>Action</th><th>When</th></tr></thead>
+      <tbody>
+      {% for entry in admin_log %}
+        <tr>
+          <td>{% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}</td>
+          <td>{{ entry.content_type.name|default:"-"|capfirst }}</td>
+          <td>{% if entry.is_addition %}Added{% elif entry.is_change %}Changed{% else %}Deleted{% endif %}</td>
+          <td>{{ entry.action_time|date:"j M Y, H:i" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Changes you make in the admin appear here.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block sidebar %}{% endblock %}

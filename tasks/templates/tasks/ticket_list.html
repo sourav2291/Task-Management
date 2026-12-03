@@ -1,0 +1,32 @@
+{% extends "tasks/base.html" %}
+{% block title %}Tickets · Task Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if show_resolved %}Resolved tickets{% else %}Alert tickets{% endif %}</h1>
+    <p class="muted">Every task and project gets an alert when it is due tomorrow, due today or overdue. It resolves when the work is done or the due date changes.</p>
+  </div>
+  {% if show_resolved %}<a class="button secondary" href="{% url 'ticket_list' %}">Show unresolved</a>{% else %}<a class="button secondary" href="?resolved=1">Show resolved</a>{% endif %}
+</div>
+{% if rows %}
+<div class="table-tools"><input type="search" data-filter="tickets" placeholder="Filter tickets" aria-label="Filter tickets"></div>
+<div class="table-wrap"><table id="tickets">
+  <thead><tr><th>Ticket</th><th>Task or project</th><th>Responsible</th><th>Due date</th><th>Alert</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for ticket, can_respond in rows %}
+    <tr>
+      <td class="muted">#{{ ticket.pk }}</td>
+      <td><strong>{{ ticket.subject }}</strong><div class="muted">{% if ticket.task %}Task{% else %}Project{% endif %}</div></td>
+      <td>{% if ticket.responsible %}{{ ticket.responsible.get_full_name|default:ticket.responsible.username }}{% else %}<span class="muted">Unassigned</span>{% endif %}</td>
+      <td class="nowrap">{{ ticket.due_date|date:"j M Y" }}</td>
+      <td><span class="badge {{ ticket.kind }}">{{ ticket.get_kind_display }}</span></td>
+      <td>{{ ticket.get_status_display }}{% if ticket.response %}<div class="muted">{{ ticket.response|linebreaksbr }}</div>{% endif %}</td>
+      <td>{% if not show_resolved %}{% if can_respond %}<a class="button secondary small" href="{% url 'ticket_respond' ticket.pk %}">Respond</a>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="empty">{% if show_resolved %}No resolved tickets yet.{% else %}No unresolved tickets.{% endif %}</p>
+{% endif %}
+{% endblock %}

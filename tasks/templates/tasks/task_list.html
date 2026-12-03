@@ -1,0 +1,17 @@
+{% extends "tasks/base.html" %}
+{% block title %}Tasks · Task Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if shows_everyone %}All employees' tasks{% else %}My tasks{% endif %}</h1><p class="muted">To do and In progress count as open. Done counts as closed.</p></div>
+  {% if can_assign %}<a class="button" href="{% url 'task_assign' %}">Assign task</a>{% endif %}
+</div>
+<nav class="tabs" aria-label="Task state">
+  {% for value, label, count in tabs %}<a href="?state={{ value }}"{% if value == state %} aria-current="page"{% endif %}>{{ label }} ({{ count }})</a>{% endfor %}
+</nav>
+{% if tasks %}
+<div class="table-tools"><input type="search" data-filter="tasks" placeholder="Filter by task, project or employee" aria-label="Filter tasks"></div>
+{% include "tasks/_task_table.html" with status_forms=True %}
+{% else %}
+<p class="empty">No tasks here.</p>
+{% endif %}
+{% endblock %}

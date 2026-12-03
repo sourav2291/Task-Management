@@ -1,0 +1,53 @@
+{% load static reminders %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Task Manager{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'tasks/overview.css' %}">
+  <link rel="stylesheet" href="{% static 'tasks/style.css' %}">
+  <script src="{% static 'tasks/app.js' %}"></script>
+</head>
+<body>
+{% include "tasks/_icons.html" %}
+{% if user.is_authenticated %}
+{% my_reminder as reminder %}
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Task Manager</a>
+    {% with page=request.resolver_match.url_name %}
+    <nav class="nav" aria-label="Main">
+      <a href="{% url 'dashboard' %}"{% if page == "dashboard" %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Dashboard</a>
+      <a href="{% url 'task_list' %}"{% if page == "task_list" %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Tasks{% if reminder.count %}<span class="count" title="My open tasks">{{ reminder.count }}<span class="sr-only"> open for me</span></span>{% endif %}</a>
+      <a href="{% url 'ticket_list' %}"{% if page == "ticket_list" %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>Tickets{% if reminder.alerts %}<span class="count" title="Unresolved alerts">{{ reminder.alerts }}<span class="sr-only"> unresolved</span></span>{% endif %}</a>
+      {% if user.is_superuser or user.employee.role == "manager" %}
+      <a href="{% url 'employee_list' %}"{% if page == "employee_list" %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg>Employees</a>
+      <a href="{% url 'analytics' %}"{% if page == "analytics" %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>Analytics</a>
+      {% endif %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg>Admin</a>{% endif %}
+    </nav>
+    {% endwith %}
+    <div class="account">
+      <span class="avatar" aria-hidden="true">{{ user.username|slice:":1" }}</span>
+      <div class="account-name">{{ user.get_full_name|default:user.username }}</div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="icon-button" aria-label="Log out" title="Log out"><svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></button></form>
+    </div>
+  </aside>
+  <main id="main">
+    {% include "tasks/_messages.html" %}
+    {% if reminder.show %}{% include "tasks/_reminder.html" %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<div class="auth {% block auth_class %}{% endblock %}">
+  <main>
+    <a class="brand" href="{% url 'login' %}"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Task Manager</a>
+    {% include "tasks/_messages.html" %}
+    {% block auth_content %}{% endblock %}
+  </main>
+</div>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,25 @@
+{% extends "tasks/base.html" %}
+{% block title %}Analytics · Task Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Employee analytics</h1><p class="muted">On time is the share of finished tasks with a due date that were completed by that date.</p></div>
+</div>
+<div class="table-tools"><input type="search" data-filter="analytics" placeholder="Filter employees" aria-label="Filter employees"></div>
+<div class="table-wrap"><table id="analytics">
+  <thead><tr><th>Employee</th><th>Department</th><th class="num">Tasks</th><th class="num">In progress</th><th class="num">Done</th><th class="num">Overdue</th><th>Completion</th><th class="num">On time</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td><strong>{{ row.user.get_full_name|default:row.user.username }}</strong><div class="muted">{{ row.user.employee.code }}{% if not row.user.is_active %} · Deactivated{% endif %}</div></td>
+      <td>{{ row.user.employee.department|default:"–" }}</td>
+      <td class="num">{{ row.user.total_tasks }}</td>
+      <td class="num">{{ row.user.in_progress_tasks }}</td>
+      <td class="num">{{ row.user.done_tasks }}</td>
+      <td class="num{% if row.user.overdue_tasks %} danger-text{% endif %}">{{ row.user.overdue_tasks }}</td>
+      <td>{% if row.completion_rate is None %}–{% else %}{{ row.completion_rate }}%<progress max="100" value="{{ row.completion_rate }}" aria-label="Completion"></progress>{% endif %}</td>
+      <td class="num">{% if row.on_time_rate is None %}–{% else %}{{ row.on_time_rate }}%{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

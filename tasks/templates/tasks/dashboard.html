@@ -1,0 +1,64 @@
+{% extends "tasks/base.html" %}
+{% block title %}Dashboard · Task Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dashboard</h1><p class="muted">{% now "l, j F Y" %}</p></div>
+  <div class="actions">
+    {% if overview %}<a class="button secondary" href="{% url 'employee_create' %}">Register employee</a>{% endif %}
+    {% if can_assign %}<a class="button" href="{% url 'task_assign' %}">Assign task</a>{% endif %}
+  </div>
+</div>
+
+{% if overview %}{% include "tasks/_overview.html" %}{% endif %}
+
+<h2 class="block-title">My tasks</h2>
+<dl class="stats">
+  <div><dt>My open tasks</dt><dd>{{ open_tasks|length }}</dd></div>
+  <div><dt>My overdue tasks</dt><dd{% if overdue_count %} class="danger-text"{% endif %}>{{ overdue_count }}</dd></div>
+  <div><dt>My completed tasks</dt><dd>{{ done_count }}</dd></div>
+  {% if not overview %}<div><dt>Unresolved tickets</dt><dd><a href="{% url 'ticket_list' %}">{{ ticket_count }}</a></dd></div>{% endif %}
+</dl>
+
+<section class="section">
+  <h2>{% if can_assign %}My open tasks{% else %}My tasks from admin{% endif %}</h2>
+  {% if open_tasks %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Task</th><th>Priority</th><th>Due date</th><th>Status</th><th>Files</th></tr></thead>
+    <tbody>
+    {% for task in open_tasks %}
+      <tr>
+        <td><strong>{{ task.title }}</strong>{% if task.description %}<div class="description muted">{{ task.description|linebreaksbr }}</div>{% endif %}</td>
+        <td><span class="badge p{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+        <td>{% include "tasks/_due.html" %}</td>
+        <td>{% include "tasks/_status_form.html" with from_page="dashboard" %}</td>
+        <td>{% include "tasks/_files_link.html" %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="empty">You have no open tasks.</p>
+  {% endif %}
+</section>
+
+{% if can_assign or overview %}
+<section class="section">
+  <div class="list-head"><h2>Projects</h2>{% if can_assign %}<a href="{% url 'project_create' %}">New project</a>{% endif %}</div>
+  <p class="muted">Projects only group tasks. To give an employee work, use Assign task.</p><br>
+  {% if projects %}
+  <div class="grid">
+    {% for project in projects %}
+    <a class="card" href="{{ project.get_absolute_url }}">
+      <h3>{{ project.name }}</h3>
+      <p class="muted">{{ project.owner.get_full_name|default:project.owner.username }}{% if project.due_date %} · Due {{ project.due_date|date:"j M Y" }}{% endif %}</p>
+      <div class="meter-line muted"><span>{{ project.done_tasks }} of {{ project.total_tasks }} tasks done</span><span>{{ project.progress }}%</span></div>
+      <progress max="100" value="{{ project.progress }}" aria-label="Progress of {{ project.name }}"></progress>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">No projects yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
