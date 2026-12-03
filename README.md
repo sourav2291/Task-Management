@@ -65,7 +65,7 @@ its due date changes. Tickets are refreshed whenever someone logs in and when wo
 Emails, and alerts on days when nobody uses the app, need a schedule. To check every hour, execute this once in PowerShell from this folder:
 
 ```powershell
-schtasks /Create /TN "Task Manager alerts" /SC HOURLY /TR "'$PWD\run_alerts.bat'"
+& "$env:SystemRoot\System32\schtasks.exe" /Create /TN "Task Manager alerts" /SC HOURLY /TR "'$PWD\run_alerts.bat'"
 ```
 
 MySQL must be running at that time. Output goes to `alerts.log`. To run it by hand:
@@ -73,6 +73,27 @@ MySQL must be running at that time. Output goes to `alerts.log`. To run it by ha
 
 Emails are printed instead of sent until `EMAIL_HOST` and the other email settings from
 `.env.example` are filled in `.env`. Gmail needs `smtp.gmail.com` and an app password.
+
+## WhatsApp messages
+
+Employees who agree get a WhatsApp message when a task is assigned to them, and one for each
+due-date alert (sent by the hourly schedule above). It uses Meta's WhatsApp Cloud API and is off
+until it is configured. Meta may charge for messages.
+
+1. At https://developers.facebook.com create a Business app and add **WhatsApp**. Copy the
+   **Phone number ID** and an access token into `.env` (`WHATSAPP_PHONE_NUMBER_ID`,
+   `WHATSAPP_TOKEN`). The token on the setup page is temporary; for daily use create a permanent
+   one with a System User that has the `whatsapp_business_messaging` permission.
+2. In WhatsApp Manager create two **Utility** templates in **English** (language code `en`), with
+   exactly these names, and wait for approval:
+   - `task_assigned`: `Hello {{1}}, you have a new task: {{2}}. Due date: {{3}}. Please log in to Task Manager for details.`
+   - `task_due_alert`: `Hello {{1}}, reminder about {{2}}. Status: {{3}}. Due date: {{4}}. Please log in to Task Manager to update it.`
+3. Restart the server and test: `python manage.py test_whatsapp +919876543210` sends Meta's sample
+   message (test number only). Add `--template assigned` or `--template alert` for your own.
+4. On the Employees page edit each person: add the phone number and tick **Send task alerts on
+   WhatsApp** once they agree. New employees can tick it when they sign up.
+
+10-digit numbers get the `WHATSAPP_COUNTRY_CODE` from `.env`. Never share or commit the token.
 
 ## Connecting an ERP or website
 

@@ -1,16 +1,21 @@
 import io
+import json
 import tempfile
+import urllib.error
 import zipfile
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
+
+from employees.models import whatsapp_number
 
 from .models import Project, Task, TaskFile, Ticket
 from .tickets import sync_tickets
@@ -510,3 +515,93 @@ class TaskFileTests(Fixtures, TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             self.project.delete()
         self.assertEqual(self.stored(), [])
+
+
+@override_settings(
+    WHATSAPP_TOKEN="secret", WHATSAPP_PHONE_NUMBER_ID="123", WHATSAPP_COUNTRY_CODE="91"
+)
+class WhatsAppTests(Fixtures, TestCase):
+    def setUp(self):
+        super().setUp()
+        patcher = patch("tasks.whatsapp.urllib.request.urlopen")
+        self.urlopen = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.member.employee.phone = "98765 43210"
+        self.member.employee.whatsapp_opt_in = True
+        self.member.employee.save()
+
+    def assign(self, **extra):
+        with self.captureOnCommitCallbacks(execute=True):
+            return Task.objects.create(
+                project=self.project, assignee=self.member,
+                **{"title": "Call\nclient", "due_date": self.today + timedelta(5), **extra},
+            )
+
+    def sent(self):
+        return [json.loads(call.args[0].data) for call in self.urlopen.call_args_list]
+
+    def test_numbers(self):
+        for phone in ("9876543210", "09876543210", "+91 98765-43210", "0091 9876543210"):
+            self.assertEqual(whatsapp_number(phone), "919876543210", phone)
+        for phone in ("", "12345", "abc", "+12"):
+            self.assertEqual(whatsapp_number(phone), "", phone)
+
+    def test_message_when_assigned_only_once(self):
+        task = self.assign()
+        message = self.sent()[0]
+        self.assertEqual(message["to"], "919876543210")
+        self.assertEqual(message["template"]["name"], "task_assigned")
+        values = [p["text"] for p in message["template"]["components"][0]["parameters"]]
+        self.assertEqual(values[:2], ["member", "Call client"])
+        request = self.urlopen.call_args.args[0]
+        self.assertEqual(request.full_url.split("/")[2:][0], "graph.facebook.com")
+        self.assertEqual(request.get_header("Authorization"), "Bearer secret")
+        with self.captureOnCommitCallbacks(execute=True):
+            task.title = "Changed"
+            task.save()
+            task.status = "in_progress"
+            task.save(update_fields=["status"])
+        self.assertEqual(len(self.sent()), 1)
+
+    def test_not_sent_without_consent_or_settings(self):
+        with self.settings(WHATSAPP_TOKEN=""):
+            self.assign()
+        self.member.employee.whatsapp_opt_in = False
+        self.member.employee.save()
+        self.assign()
+        self.urlopen.assert_not_called()
+
+    def test_alert_retried_then_sent_once(self):
+        Task.objects.filter(pk=self.task.pk).update(due_date=self.today)
+        self.urlopen.side_effect = urllib.error.HTTPError("u", 400, "Bad", {}, io.BytesIO(b"no"))
+        with self.assertLogs("tasks.whatsapp", "ERROR") as logs:
+            call_command("send_alerts", verbosity=0)
+        self.assertNotIn("secret", str(logs.output))
+        self.assertIsNone(Ticket.objects.get().whatsapp_at)
+        self.urlopen.side_effect = None
+        self.urlopen.reset_mock()
+        call_command("send_alerts", verbosity=0)
+        call_command("send_alerts", verbosity=0)
+        self.assertEqual([m["template"]["name"] for m in self.sent()], ["task_due_alert"])
+
+    def test_failure_does_not_stop_assigning(self):
+        self.urlopen.side_effect = TimeoutError("slow")
+        with self.assertLogs("tasks.whatsapp", "ERROR"):
+            task = self.assign()
+        self.assertTrue(Task.objects.filter(pk=task.pk).exists())
+
+    def test_signup_consent_needs_a_phone(self):
+        data = {
+            "first_name": "A", "last_name": "B", "email": "a@example.com", "department": "D",
+            "job_title": "J", "username": "newbie", "password1": "s3cret-pass!",
+            "password2": "s3cret-pass!", "whatsapp_opt_in": "on",
+        }
+        self.assertIn("phone", self.client.post("/signup/", data).context["form"].errors)
+        self.client.post("/signup/", {**data, "phone": "9876543210"})
+        self.assertTrue(User.objects.get(username="newbie").employee.whatsapp_opt_in)
+
+    def test_command(self):
+        call_command("test_whatsapp", "+919876543210", stdout=io.StringIO())
+        call_command("test_whatsapp", "9876543210", template="alert", stdout=io.StringIO())
+        names = [m["template"]["name"] for m in self.sent()]
+        self.assertEqual(names, ["hello_world", "task_due_alert"])

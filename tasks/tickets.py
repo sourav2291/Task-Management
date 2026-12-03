@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .models import Project, Task, Ticket
+from .whatsapp import is_enabled, notify_ticket
 
 logger = logging.getLogger(__name__)
 
@@ -82,4 +83,20 @@ def send_pending_emails():
         ticket.emailed_at = timezone.now()
         ticket.save(update_fields=["emailed_at"])
         sent += 1
+    return sent
+
+
+def send_pending_whatsapp():
+    """Message each open ticket once. Failed messages are retried on the next run."""
+    if not is_enabled():
+        return 0
+    sent = 0
+    pending = Ticket.objects.filter(status=Ticket.Status.OPEN, whatsapp_at=None)
+    for ticket in pending.select_related(
+        "task__project__owner__employee", "task__assignee__employee", "project__owner__employee"
+    ):
+        if notify_ticket(ticket):
+            ticket.whatsapp_at = timezone.now()
+            ticket.save(update_fields=["whatsapp_at"])
+            sent += 1
     return sent

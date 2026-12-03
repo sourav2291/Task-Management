@@ -47,11 +47,11 @@ class TaskAdmin(admin.ModelAdmin):
 
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
-    list_display = ["id", "task", "project", "kind", "due_date", "status", "created_at", "emailed_at"]
+    list_display = ["id", "task", "project", "kind", "due_date", "status", "created_at", "emailed_at", "whatsapp_at"]
     list_filter = ["status", "kind"]
     search_fields = ["task__title", "project__name", "task__assignee__username"]
     list_select_related = ["task", "project"]
-    readonly_fields = ["task", "project", "kind", "due_date", "emailed_at", "resolved_at"]
+    readonly_fields = ["task", "project", "kind", "due_date", "emailed_at", "whatsapp_at", "resolved_at"]
 
     def has_add_permission(self, request):
         return False  # tickets are raised automatically

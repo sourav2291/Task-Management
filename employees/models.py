@@ -1,8 +1,26 @@
+import re
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
+
+
+WHATSAPP_PHONE_ERROR = (
+    "WhatsApp alerts need a valid phone number, for example +919876543210."
+)
+
+
+def whatsapp_number(phone):
+    """Digits with the country code, as WhatsApp expects, or "" if the number is not valid."""
+    digits = re.sub(r"\D", "", phone)
+    if not phone.strip().startswith("+"):
+        digits = digits[2:] if digits.startswith("00") else digits.removeprefix("0")
+        if len(digits) == 10:
+            digits = settings.WHATSAPP_COUNTRY_CODE + digits
+    return digits if 11 <= len(digits) <= 15 else ""
 
 
 class Employee(models.Model):
@@ -19,6 +37,10 @@ class Employee(models.Model):
     department = models.CharField(max_length=100, blank=True)
     job_title = models.CharField(max_length=100, blank=True)
     phone = models.CharField(max_length=20, blank=True)
+    whatsapp_opt_in = models.BooleanField(
+        "send task alerts on WhatsApp", default=False,
+        help_text="Tick only if the employee agrees. Needs a phone number.",
+    )
     external_id = models.CharField(
         "ERP employee ID", max_length=50, blank=True, db_index=True,
         help_text="This person's ID in your ERP or HR system, used to match records.",
@@ -34,6 +56,10 @@ class Employee(models.Model):
 
     def __str__(self):
         return f"{self.code} {person_label(self.user)}"
+
+    def clean(self):
+        if self.whatsapp_opt_in and not whatsapp_number(self.phone):
+            raise ValidationError(WHATSAPP_PHONE_ERROR)
 
     @property
     def code(self):

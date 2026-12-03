@@ -7,7 +7,7 @@ from django.contrib.auth.signals import user_logged_in
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import Count, Exists, OuterRef, Q
-from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_save
 from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
@@ -244,6 +244,7 @@ class Ticket(models.Model):
     response = models.TextField("reason or update", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     emailed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    whatsapp_at = models.DateTimeField(null=True, blank=True, editable=False)
     resolved_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     objects = TicketQuerySet.as_manager()
@@ -288,12 +289,26 @@ def remind_after_login(request, **kwargs):
     sync_tickets()
 
 
+@receiver(pre_save, sender=Task)
+def note_new_assignee(instance, raw, update_fields, **kwargs):
+    instance.newly_assigned = bool(
+        not raw
+        and instance.assignee_id
+        and not instance.is_closed
+        and (update_fields is None or {"assignee", "assignee_id"} & set(update_fields))
+        and not Task.objects.filter(pk=instance.pk, assignee_id=instance.assignee_id).exists()
+    )
+
+
 @receiver(post_save, sender=Task)
 def task_saved(instance, raw, **kwargs):
     if not raw:
         from .tickets import sync_tickets
+        from .whatsapp import notify_assigned
 
         sync_tickets(project_id=instance.project_id)
+        if instance.newly_assigned:
+            transaction.on_commit(lambda: notify_assigned(instance))
 
 
 @receiver(post_delete, sender=Task)

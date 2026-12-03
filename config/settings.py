@@ -107,6 +107,15 @@ EMAIL_BACKEND = "django.core.mail.backends.{}.EmailBackend".format(
     "smtp" if EMAIL_HOST else "console"
 )
 
+# WhatsApp messages are off until the token and phone number ID are set in .env.
+WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN", "")
+WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
+WHATSAPP_API_VERSION = os.getenv("WHATSAPP_API_VERSION") or "v26.0"
+WHATSAPP_COUNTRY_CODE = os.getenv("WHATSAPP_COUNTRY_CODE") or "91"  # for 10-digit numbers
+WHATSAPP_LANGUAGE = os.getenv("WHATSAPP_LANGUAGE") or "en"
+WHATSAPP_ASSIGNED_TEMPLATE = "task_assigned"
+WHATSAPP_ALERT_TEMPLATE = "task_due_alert"
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.TokenAuthentication",
